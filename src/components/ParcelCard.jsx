@@ -48,15 +48,20 @@ export default function ParcelCard({ parcel, equalizationRate, analysis, subject
 
       <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
         <div>
-          <div className="text-xl font-bold text-slate-900">{parcel.address}</div>
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-bold text-slate-900">{parcel.address}</span>
+            {parcel.rollYear && (
+              <span className="text-xs font-medium bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                {parcel.rollYear} Roll
+              </span>
+            )}
+          </div>
           <div className="text-sm text-slate-500">
             {parcel.municipality}, {parcel.county} County
             {parcel.schoolDistrict ? ` · School: ${parcel.schoolDistrict}` : ''}
           </div>
           <div className="text-sm text-slate-500">
             Owner: {parcel.ownerName || 'N/A'} &middot; Class: {parcel.propertyClass} — {parcel.propertyClassDesc}
-            {isTX && parcel.buildingSqft > 0 && ` · ${parcel.buildingSqft.toLocaleString()} sqft`}
-            {isTX && parcel.yearBuilt && ` · Built ${parcel.yearBuilt}`}
           </div>
           <div className="text-xs text-slate-400 mt-0.5">
             {isTX ? 'Property ID' : 'Parcel ID'}: {parcel.printKey} &middot; {isTX ? 'Appraisal Year' : 'Roll Year'}: {parcel.rollYear}

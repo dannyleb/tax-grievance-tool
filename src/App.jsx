@@ -431,22 +431,28 @@ export default function App() {
         {loading && (
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
-            <span className="ml-3 text-slate-600">
-              {isFL
-                ? 'Querying Florida statewide cadastral database...'
-                : isCountyState
-                ? `Querying ${stateCounty} County appraisal database...`
-                : 'Querying NY assessment database...'}
-            </span>
+            <span className="ml-3 text-slate-600">Querying NY assessment database...</span>
           </div>
         )}
 
-        {step === 3 && searchResults.length > 1 && !selectedParcel && (
+        {step === 3 && searchResults.length > 0 && !selectedParcel && (
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-semibold text-slate-800 mb-1">
-              {searchResults.length} parcels found
-            </h2>
-            <p className="text-sm text-slate-500 mb-4">Select your property below</p>
+            <div className="flex items-center justify-between mb-1">
+              <h2 className="text-lg font-semibold text-slate-800">
+                {searchResults.length} parcel{searchResults.length !== 1 ? 's' : ''} found
+              </h2>
+              {searchResults[0]?.rollYear && (
+                <span className="text-xs font-medium bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full border border-amber-200">
+                  {searchResults[0].rollYear} Assessment Roll
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-slate-500 mb-3">Select your property below</p>
+            <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+              <strong>Note:</strong> This data is from the {searchResults[0]?.rollYear || 'most recent'} Final Assessment Roll
+              (NYS ORPTS). Assessment rolls are annual snapshots — owner names and valuations
+              reflect the Taxable Status Date (typically March 1) and may not include recent sales or transfers.
+            </div>
             <div className="space-y-2">
               {searchResults.map(p => (
                 <button
@@ -457,8 +463,7 @@ export default function App() {
                   <div className="font-medium text-slate-800">{p.address}</div>
                   <div className="text-sm text-slate-500">
                     Owner: {p.ownerName || 'N/A'} &middot; Class: {p.propertyClass} ({p.propertyClassDesc})
-                    &middot; {isNY ? 'Assessed' : 'Appraised'}: ${p.assessmentTotal.toLocaleString()}
-                    {isCountyState && p.buildingSqft > 0 && ` · ${p.buildingSqft.toLocaleString()} ${isWA ? 'lot' : ''} sqft`}
+                    &middot; Assessed: ${p.assessmentTotal.toLocaleString()}
                   </div>
                 </button>
               ))}
