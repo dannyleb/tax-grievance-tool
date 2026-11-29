@@ -406,12 +406,10 @@ export default function App() {
           selectedState={selectedState}
           county={county}
           municipality={municipality}
-          stateCounty={stateCounty}
           onStateChange={handleStateChange}
           onCountyChange={handleCountyChange}
           onMunicipalityChange={handleMunicipalityChange}
-          onStateCountyChange={handleStateCountyChange}
-          municipalities={isNY && county ? getMunicipalities(county) : []}
+          municipalities={county ? getMunicipalities(county) : []}
         />
 
         {showAddressSearch && (
