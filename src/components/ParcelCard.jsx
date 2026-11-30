@@ -30,14 +30,9 @@ function VerdictBadge({ analysis }) {
   );
 }
 
-export default function ParcelCard({ parcel, equalizationRate, analysis, subjectTax, stateAbbr }) {
-  const isTX = stateAbbr === 'TX';
-  const assessorMarketValue = isTX ? parcel.fullMarketValue : calcAssessorMarketValue(parcel, equalizationRate);
-
-  const fmtPpsf = n => n != null ? `$${n.toFixed(2)}/sqft` : 'N/A';
-
-  // Rough TX tax estimate: appraised value × 2.3% effective rate
-  const txEstTax = isTX ? Math.round(parcel.assessmentTotal * 0.023) : null;
+export default function ParcelCard({ parcel, equalizationRate, analysis, subjectTax }) {
+  const assessorMarketValue = calcAssessorMarketValue(parcel, equalizationRate);
+  const hasEnrichment = parcel.sqftLiving || parcel.bedrooms || parcel.yearBuilt;
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6">
@@ -64,8 +59,7 @@ export default function ParcelCard({ parcel, equalizationRate, analysis, subject
             Owner: {parcel.ownerName || 'N/A'} &middot; Class: {parcel.propertyClass} — {parcel.propertyClassDesc}
           </div>
           <div className="text-xs text-slate-400 mt-0.5">
-            {isTX ? 'Property ID' : 'Parcel ID'}: {parcel.printKey} &middot; {isTX ? 'Appraisal Year' : 'Roll Year'}: {parcel.rollYear}
-            {isTX && parcel.hasHomestead && ' · Homestead Exemption'}
+            Parcel ID: {parcel.printKey} &middot; Roll Year: {parcel.rollYear}
           </div>
         </div>
         <div className="mt-1">
@@ -75,34 +69,49 @@ export default function ParcelCard({ parcel, equalizationRate, analysis, subject
 
       {/* Value grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-        {isTX ? (
-          <>
-            <ValueBox label="Appraised Value" value={fmt(parcel.assessmentTotal)} sub="CAD appraisal (market value)" highlight />
-            <ValueBox label="Land Value" value={fmt(parcel.assessmentLand)} sub="Land only" />
-            <ValueBox label="Improvement Value" value={fmt(parcel.assessmentImprovements)} sub="Structure value" />
-            <ValueBox label="Building SqFt" value={parcel.buildingSqft > 0 ? parcel.buildingSqft.toLocaleString() : 'N/A'} sub="Living area" />
-            <ValueBox label="Price / SqFt" value={fmtPpsf(parcel.pricePerSqft)} sub="Appraised ÷ sqft" />
-            <ValueBox label="Est. Annual Tax" value={fmt(txEstTax)} sub="~2.3% effective rate (est.)" taxHighlight={txEstTax > 0} />
-          </>
-        ) : (
-          <>
-            <ValueBox label="Total Assessment" value={fmt(parcel.assessmentTotal)} sub="Official assessed value" highlight />
-            <ValueBox label="Assessor's Market Value" value={fmt(assessorMarketValue)} sub={`Assessment ÷ ${(equalizationRate * 100).toFixed(1)}% eq. rate`} />
-            <ValueBox label="Full Market Value" value={fmt(parcel.fullMarketValue)} sub="Assessor's FMV estimate" />
-            <ValueBox label="County Taxable" value={fmt(parcel.countyTaxable)} sub="County portion" />
-            <ValueBox label="School Taxable" value={fmt(parcel.schoolTaxable)} sub="School district portion" />
-            <ValueBox
-              label={subjectTax ? `Est. Tax (FY${subjectTax.fiscalYear})` : 'Est. Annual Tax'}
-              value={subjectTax ? fmt(subjectTax.totalTax) : '—'}
-              sub={subjectTax ? `County + Town + ${subjectTax.schoolName}${subjectTax.isEstimate ? ' (est.)' : ''}` : 'Loading...'}
-              taxHighlight={subjectTax?.totalTax > 0}
-            />
-          </>
-        )}
+        <ValueBox label="Total Assessment" value={fmt(parcel.assessmentTotal)} sub="Official assessed value" highlight />
+        <ValueBox label="Assessor's Market Value" value={fmt(assessorMarketValue)} sub={`Assessment ÷ ${(equalizationRate * 100).toFixed(1)}% eq. rate`} />
+        <ValueBox label="Full Market Value" value={fmt(parcel.fullMarketValue)} sub="Assessor's FMV estimate" />
+        <ValueBox label="County Taxable" value={fmt(parcel.countyTaxable)} sub="County portion" />
+        <ValueBox label="School Taxable" value={fmt(parcel.schoolTaxable)} sub="School district portion" />
+        <ValueBox
+          label={subjectTax ? `Est. Tax (FY${subjectTax.fiscalYear})` : 'Est. Annual Tax'}
+          value={subjectTax ? fmt(subjectTax.totalTax) : '—'}
+          sub={subjectTax ? `County + Town + ${subjectTax.schoolName}${subjectTax.isEstimate ? ' (est.)' : ''}` : 'Loading...'}
+          taxHighlight={subjectTax?.totalTax > 0}
+        />
       </div>
 
-      {/* NY tax breakdown */}
-      {!isTX && subjectTax && (
+      {/* GIS enrichment — building details from NYS statewide parcel data */}
+      {hasEnrichment && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+          {parcel.sqftLiving > 0 && (
+            <ValueBox label="Living SqFt" value={Math.round(parcel.sqftLiving).toLocaleString()} sub="From county GIS" />
+          )}
+          {parcel.bedrooms > 0 && (
+            <ValueBox label="Bedrooms" value={parcel.bedrooms} sub="From county GIS" />
+          )}
+          {parcel.bathrooms > 0 && (
+            <ValueBox label="Full Baths" value={parcel.bathrooms} sub="From county GIS" />
+          )}
+          {parcel.yearBuilt > 0 && (
+            <ValueBox label="Year Built" value={parcel.yearBuilt} sub="From county GIS" />
+          )}
+          {parcel.buildingStyle && (
+            <ValueBox label="Style" value={parcel.buildingStyle} sub="Building type" />
+          )}
+          {parcel.sqftLiving > 0 && parcel.fullMarketValue > 0 && (
+            <ValueBox
+              label="FMV / SqFt"
+              value={`$${(parcel.fullMarketValue / parcel.sqftLiving).toFixed(0)}`}
+              sub="Market value per sqft"
+            />
+          )}
+        </div>
+      )}
+
+      {/* Tax breakdown */}
+      {subjectTax && (
         <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex flex-wrap gap-x-5 gap-y-1">
           <span className="font-semibold text-amber-800">Prior-Year Tax Breakdown (FY{subjectTax.fiscalYear})</span>
           <span>County: {fmt(subjectTax.countyTax)} <span className="text-amber-600">({subjectTax.countyRate}/1k)</span></span>
@@ -110,16 +119,6 @@ export default function ParcelCard({ parcel, equalizationRate, analysis, subject
           <span>School ({subjectTax.schoolName}): {fmt(subjectTax.schoolTax)} <span className="text-amber-600">({subjectTax.schoolRate.toFixed(2)}/1k)</span></span>
           <span className="font-semibold">Total: {fmt(subjectTax.totalTax)}</span>
           {subjectTax.isEstimate && <span className="text-amber-600 italic">* school rate is median estimate</span>}
-        </div>
-      )}
-
-      {/* TX tax note */}
-      {isTX && (
-        <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-          <span className="font-semibold text-amber-800">Estimated Annual Tax: {fmt(txEstTax)}</span>
-          {' '}— based on ~2.3% statewide average effective rate × appraised value.
-          Your actual bill depends on your city, school district, and applicable exemptions.
-          {parcel.hasHomestead && <span className="ml-1">Homestead exemption applied to this property.</span>}
         </div>
       )}
 
@@ -132,24 +131,16 @@ export default function ParcelCard({ parcel, equalizationRate, analysis, subject
         }`}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <div className="font-medium text-slate-700">
-                {isTX ? 'Your Appraised $/SqFt' : 'Your Assessment Ratio'}
-              </div>
+              <div className="font-medium text-slate-700">Your Assessment Ratio</div>
               <div className="text-lg font-bold text-slate-900">
-                {isTX ? fmtPpsf(analysis.subjectRatio) : `${(analysis.subjectRatio * 100).toFixed(1)}%`}
+                {`${(analysis.subjectRatio * 100).toFixed(1)}%`}
               </div>
-              <div className="text-xs text-slate-500">
-                {isTX ? 'Appraised value ÷ sqft' : 'Assessed ÷ Market Value'}
-              </div>
+              <div className="text-xs text-slate-500">Assessed ÷ Market Value</div>
             </div>
             <div>
-              <div className="font-medium text-slate-700">
-                {isTX ? 'Median Comp $/SqFt' : 'Median Comp Ratio'}
-              </div>
+              <div className="font-medium text-slate-700">Median Comp Ratio</div>
               <div className="text-lg font-bold text-slate-900">
-                {isTX
-                  ? (analysis.medianCompRatio != null ? fmtPpsf(analysis.medianCompRatio) : 'N/A')
-                  : (analysis.medianCompRatio ? `${(analysis.medianCompRatio * 100).toFixed(1)}%` : 'N/A')}
+                {analysis.medianCompRatio ? `${(analysis.medianCompRatio * 100).toFixed(1)}%` : 'N/A'}
               </div>
               <div className="text-xs text-slate-500">Among similar homes in your neighborhood</div>
             </div>

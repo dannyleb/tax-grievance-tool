@@ -5,65 +5,12 @@
  */
 
 const ALLOWED_DOMAINS = new Set([
-  // New York
+  // New York — ORPTS assessment data
   'data.ny.gov',
-  // Texas
-  'data.texas.gov',
-  'maps.bexar.org',
-  // Florida (statewide cadastral on ArcGIS Online)
-  'services9.arcgis.com',
-  'gis.fdot.gov',
-  'geodata.floridagio.gov',
-  // Pennsylvania (Philadelphia OPA on ArcGIS Online)
-  'services.arcgis.com',
-  'services1.arcgis.com',
-  'services2.arcgis.com',
-  'services3.arcgis.com',
-  'services5.arcgis.com',
+  // NYS Statewide GIS parcels (ArcGIS Online)
   'services6.arcgis.com',
-  'services7.arcgis.com',
-  // Allegheny County PA (WPRDC CKAN)
-  'data.wprdc.org',
-  // Illinois
-  'datacatalog.cookcountyil.gov',
-  'gis.cookcountyil.gov',
-  // Washington
-  'gis.kingcounty.gov',
-  'geo.wa.gov',
-  // Ohio
-  'gis.ohiosos.gov',
-  'ohioparcels-geohio.hub.arcgis.com',
-  // New Jersey
-  'data.nj.gov',
-  'njgin.nj.gov',
-  // Colorado
-  'data.colorado.gov',
-  'maps.jeffco.us',
-  // Georgia
-  'gisdata.fultoncountyga.gov',
-  // North Carolina
-  'maps.wakegov.com',
-  // Pennsylvania
-  'phlapi.com',
-  'services.arcgis.com',
-  // Massachusetts
-  'gis.data.mass.gov',
-  // Michigan
-  'gis.michigan.gov',
-  // Arizona
-  'mcassessor.maricopa.gov',
-  // Minnesota
-  'opendata.minneapolismn.gov',
-  'gis.hennepin.us',
-  // Virginia
-  'opendata.virginia.gov',
-  // Missouri
-  'opendata.mo.gov',
-  // Nevada
-  'gis.clarkcountynv.gov',
-  // Oregon
-  'rlisdiscovery.oregonmetro.gov',
-  'www.oregongeology.org',
+  // Westchester County GIS
+  'giswww.westchestergov.com',
 ]);
 
 const CORS_HEADERS = {

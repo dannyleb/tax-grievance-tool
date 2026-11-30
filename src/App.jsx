@@ -7,19 +7,16 @@ import CompsTable from './components/CompsTable';
 import GrievancePanel from './components/GrievancePanel';
 import ParcelMap from './components/ParcelMap';
 import TownStatsPanel from './components/TownStatsPanel';
+import OwnerHistoryPanel from './components/OwnerHistoryPanel';
 import { searchByAddress, getComparables, normalizeParcel, analyzeOverassessment, getTaxRates, calcEstimatedTax } from './api/orpts';
-import { txSearchByAddress, txGetComparables, normalizeTxParcel, analyzeTxAppraisal } from './api/tx';
-import { cookSearchByAddress, cookGetComparables } from './api/cook';
-import { kingSearchByAddress, kingGetComparables, normalizeKingParcel } from './api/king';
-import { flSearchByAddress, flGetComparables, normalizeFlParcel } from './api/florida';
-import { phillySearchByAddress, phillyGetComparables } from './api/philly';
+import { getGisEnrichment, hasGisEnrichment } from './api/nysGis';
+import { getOwnerHistory, analyzeHistory } from './api/ownerHistory';
 import { getMunicipalities } from './data/swis';
-import { TX_COUNTY_MAP } from './data/tx-counties';
 
 export default function App() {
   const [selectedState, setSelectedState] = useState(null);
-  const [county, setCounty] = useState('');        // NY county name
-  const [stateCounty, setStateCounty] = useState(null); // TX/IL/WA county name
+  const [county, setCounty] = useState('');
+  const [stateCounty, setStateCounty] = useState(null);
   const [municipality, setMunicipality] = useState(null);
   const [searchResults, setSearchResults] = useState([]);
   const [selectedParcel, setSelectedParcel] = useState(null);
@@ -27,6 +24,7 @@ export default function App() {
   const [analysis, setAnalysis] = useState(null);
   const [taxRates, setTaxRates] = useState([]);
   const [subjectTax, setSubjectTax] = useState(null);
+  const [historyAnalysis, setHistoryAnalysis] = useState(null);
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -38,6 +36,7 @@ export default function App() {
     setAnalysis(null);
     setTaxRates([]);
     setSubjectTax(null);
+    setHistoryAnalysis(null);
     setError('');
   }
 
@@ -176,17 +175,30 @@ export default function App() {
   async function doSelectNyParcel(parcel) {
     setSelectedParcel(parcel);
     setComps([]); setAnalysis(null); setTaxRates([]); setSubjectTax(null);
+    setHistoryAnalysis(null);
     setLoading(true); setError('');
     try {
-      const [rawComps, rates] = await Promise.all([
+      const [rawComps, rates, enrichment, history] = await Promise.all([
         getComparables({ swis: parcel.swis, propertyClass: parcel.propertyClass, fullMarketValue: parcel.fullMarketValue, limit: 30 }),
         getTaxRates(parcel.swis).catch(() => []),
+        hasGisEnrichment(parcel.county)
+          ? getGisEnrichment({ swis: parcel.swis, printKey: parcel.printKey }).catch(() => null)
+          : Promise.resolve(null),
+        getOwnerHistory({ swis: parcel.swis, printKey: parcel.printKey }).catch(() => []),
       ]);
+
+      // Merge GIS enrichment into parcel
+      const enrichedParcel = enrichment
+        ? { ...parcel, ...enrichment }
+        : parcel;
+      setSelectedParcel(enrichedParcel);
+
       const normalized = rawComps.map(normalizeParcel).filter(c => c.printKey !== parcel.printKey);
       setComps(normalized);
       setTaxRates(rates);
-      setSubjectTax(calcEstimatedTax(parcel, rates));
-      setAnalysis(analyzeOverassessment(parcel, normalized, municipality.equalizationRate));
+      setSubjectTax(calcEstimatedTax(enrichedParcel, rates));
+      setAnalysis(analyzeOverassessment(enrichedParcel, normalized, municipality.equalizationRate));
+      setHistoryAnalysis(analyzeHistory(history));
       setStep(4);
     } catch {
       setError('Error fetching comparable properties. Please try again.');
@@ -474,10 +486,9 @@ export default function App() {
         {selectedParcel && !loading && (
           <ParcelCard
             parcel={selectedParcel}
-            equalizationRate={isNY ? municipality?.equalizationRate : 1.0}
+            equalizationRate={municipality?.equalizationRate || 1.0}
             analysis={analysis}
             subjectTax={subjectTax}
-            stateAbbr={selectedState?.abbr}
           />
         )}
 
@@ -495,8 +506,12 @@ export default function App() {
           <ParcelMap parcel={selectedParcel} comps={analysis?.compRatios || []} />
         )}
 
-        {step === 4 && !loading && isNY && (
+        {step === 4 && !loading && (
           <TownStatsPanel parcel={selectedParcel} municipality={municipality} />
+        )}
+
+        {step === 4 && !loading && historyAnalysis && (
+          <OwnerHistoryPanel historyAnalysis={historyAnalysis} parcel={selectedParcel} />
         )}
 
         {step === 4 && analysis && !loading && (
